@@ -11,6 +11,10 @@ Minutes turns your meetings into written transcripts on your Mac. It notices whe
 
 It does not write summaries or action items.
 
+<p align="center"><img src="docs/pipeline.svg" width="100%" alt="Animation: your microphone and the meeting audio pass through Silero VAD, Whisper, and pyannote with CAM++, and come out as a transcript"></p>
+
+The models and frameworks behind this are listed under [AI models and tech stack](#ai-models-and-tech-stack).
+
 ## What you need
 
 | | |
@@ -159,7 +163,7 @@ setup.sh, uninstall.sh      install and remove
 minutes-app/app/            the app: React and TypeScript in src/, Rust (Tauri 2) in src-tauri/
 minutes-app/helpers/        Swift programs that record sound and detect calls
 minutes-app/scripts/        build scripts
-design/                     early design mockups, not the finished app
+docs/                       pictures used in this README
 ```
 
 Run the development version (needs Node.js 22.12 and Rust 1.90 or newer on your PATH):
@@ -188,9 +192,62 @@ minutes-app/scripts/package.sh
 
 It ends up in `minutes-app/dist-installer/`. It is not signed by Apple, so the other person has to allow it in System Settings. [INSTALL.md](minutes-app/INSTALL.md) explains that and is included in the `.dmg`.
 
-## Built with
+## AI models and tech stack
 
-[Tauri](https://tauri.app), [whisper.cpp](https://github.com/ggml-org/whisper.cpp), [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) and [ONNX Runtime](https://onnxruntime.ai), with speech models from OpenAI Whisper, Silero, pyannote and WeSpeaker. Each has its own licence.
+All AI in Minutes runs on your Mac. It uses speech and voice models only: there is no chat model (LLM) such as GPT, Claude or Llama, and no cloud AI service.
+
+### Models
+
+Minutes downloads these from <img src="docs/logos/huggingface.png" width="20" height="20" alt=""> [Hugging Face](https://huggingface.co) during setup and checks each file against a fixed SHA-256 checksum.
+
+| | Model | Job | Download |
+|:-:|---|---|---|
+| <img src="docs/logos/openai.png" width="40" height="40" alt="OpenAI"> | [Whisper large-v3](https://huggingface.co/openai/whisper-large-v3) | Speech to text and translation to English, **Quality** profile | 3.1 GB |
+| <img src="docs/logos/openai.png" width="40" height="40" alt="OpenAI"> | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) | Speech to text, **Balanced** profile | 1.6 GB |
+| <img src="docs/logos/openai.png" width="40" height="40" alt="OpenAI"> | [Whisper small](https://huggingface.co/openai/whisper-small) | Speech to text and translation to English, **Lite** profile | 0.5 GB |
+| <img src="docs/logos/silero.svg" width="40" height="40" alt="Waveform"> | [Silero VAD 5.1.2](https://github.com/snakers4/silero-vad) | Finds speech and skips silence | 0.9 MB |
+| <img src="docs/logos/pyannote.png" width="40" height="40" alt="pyannote"> | [pyannote segmentation 3.0](https://huggingface.co/pyannote/segmentation-3.0) | Finds where the speaker changes | 6 MB |
+| <img src="docs/logos/wespeaker.png" width="40" height="40" alt="WeNet, the community behind WeSpeaker"> | [WeSpeaker CAM++](https://github.com/wenet-e2e/wespeaker) | Turns a voice into a fingerprint | 29 MB |
+
+Each profile uses one Whisper model plus the three small models.
+
+### AI engines
+
+| | Engine | Job |
+|:-:|---|---|
+| <img src="docs/logos/whisper-cpp.png" width="40" height="40" alt="ggml"> | [whisper.cpp](https://github.com/ggml-org/whisper.cpp) | Runs Whisper and Silero VAD, using the Mac's GPU through Metal |
+| <img src="docs/logos/sherpa-onnx.png" width="40" height="40" alt="k2-fsa"> | [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | Tells speakers apart and makes voice fingerprints |
+| <img src="docs/logos/onnx.svg" width="40" height="40" alt="ONNX"> | [ONNX Runtime](https://onnxruntime.ai) | Runs the pyannote and CAM++ models for sherpa-onnx |
+
+### App
+
+| | Technology | Job |
+|:-:|---|---|
+| <img src="docs/logos/tauri.svg" width="40" height="40" alt="Tauri"> | [Tauri 2](https://tauri.app) | App shell, windows and menu bar |
+| <img src="docs/logos/rust.svg" width="40" height="40" alt="Rust"> | [Rust](https://www.rust-lang.org) | Recording control, transcription pipeline, storage |
+| <img src="docs/logos/react.svg" width="40" height="40" alt="React"> | [React 19](https://react.dev) | User interface |
+| <img src="docs/logos/typescript.svg" width="40" height="40" alt="TypeScript"> | [TypeScript 6](https://www.typescriptlang.org) | Language of the interface |
+| <img src="docs/logos/swift.svg" width="40" height="40" alt="Swift"> | [Swift](https://www.swift.org) | Helpers that record sound and detect calls |
+| <img src="docs/logos/apple.svg" width="40" height="40" alt="Apple"> | [ScreenCaptureKit](https://developer.apple.com/documentation/screencapturekit), [AVFoundation](https://developer.apple.com/documentation/avfoundation), [Core Audio](https://developer.apple.com/documentation/coreaudio) | Meeting audio, microphone with echo cancellation, and call detection |
+| <img src="docs/logos/c.svg" width="40" height="40" alt="C"> | C | Small voice fingerprint program built on sherpa-onnx |
+| <img src="docs/logos/vite.svg" width="40" height="40" alt="Vite"> | [Vite 8](https://vite.dev) | Builds the interface |
+| <img src="docs/logos/nodedotjs.svg" width="40" height="40" alt="Node.js"> | [Node.js](https://nodejs.org) | Runs the build tools, not part of the app |
+| <img src="docs/logos/cmake.svg" width="40" height="40" alt="CMake"> | [CMake](https://cmake.org) | Builds whisper.cpp |
+
+### AI terms, and where Minutes uses them
+
+| Term | In Minutes |
+|---|---|
+| **Speech recognition (ASR)** | Whisper turns the recording into text with a time for every word. |
+| **Language detection** | Whisper works out which language each track is in. |
+| **Speech translation** | For other languages, Whisper large-v3 and small write English directly from the sound, and a second pass writes the original words. The turbo model was not trained to translate, so its English is less reliable for those meetings. |
+| **Voice activity detection (VAD)** | Silero passes only speech to Whisper, which can otherwise invent text during silence. |
+| **Speaker diarization** | pyannote, CAM++ and clustering work out who spoke when. |
+| **Speaker embedding** | The voice fingerprint: a list of numbers that describes how a voice sounds. |
+| **Cosine similarity** | How two fingerprints are compared, to recognise you and the people you have named. |
+| **On-device inference** | The models run on your Mac, so your audio is never uploaded. |
+
+Each project has its own licence. Names and logos belong to their owners and do not mean they endorse Minutes. Silero's picture is a plain waveform, not a logo.
 
 ## Licence
 
