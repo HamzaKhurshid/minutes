@@ -1,0 +1,164 @@
+<title>Minutes Tech Stack</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>
+/* Layout concept: one scroll, pipeline diagram first, then parts, evidence, candidate models, answers */
+:root{
+  --bg:#ffffff;--surface:#f4f8f6;--ink:#12201b;--muted:#566860;--line:#dde6e2;
+  --emerald:#0b5d4b;--emerald-soft:#e3f1ec;--gold:#f2b01e;--gold-soft:#fdf0cd;--gold-ink:#6b4a00;--cobalt:#1f4fb2;--cobalt-soft:#e6edfb;--grey-soft:#eef1f0;
+  --font:Rubik,system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1715;--surface:#15211e;--ink:#e8f1ed;--muted:#9bb0a7;--line:#263631;
+  --emerald:#6fd1a8;--emerald-soft:#12302a;--gold:#f2b01e;--gold-soft:#3a2d0c;--gold-ink:#f5cf74;--cobalt:#8aa9f0;--cobalt-soft:#18264a;--grey-soft:#1d2a26;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1715;--surface:#15211e;--ink:#e8f1ed;--muted:#9bb0a7;--line:#263631;
+  --emerald:#6fd1a8;--emerald-soft:#12302a;--gold:#f2b01e;--gold-soft:#3a2d0c;--gold-ink:#f5cf74;--cobalt:#8aa9f0;--cobalt-soft:#18264a;--grey-soft:#1d2a26;color-scheme:dark}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+table,th,td{color:var(--ink)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--font);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:36px 72px}
+.wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:56px}
+h1{font:700 clamp(28px,4.5vw,42px)/1.12 var(--font);letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font:700 22px/1.25 var(--font);margin:0 0 6px;text-wrap:balance}
+h3{font:500 16px/1.3 var(--font);margin:0}
+p{margin:0}.lead{color:var(--muted);font-size:17px;max-width:64ch;margin-top:12px}.sub{color:var(--muted);max-width:68ch}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.tag{display:inline-block;font:500 12px var(--font);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.t-ok{background:var(--emerald-soft);color:var(--emerald)}.t-cand{background:var(--gold-soft);color:var(--gold-ink)}.t-plan{background:var(--cobalt-soft);color:var(--cobalt)}.t-no{background:var(--grey-soft);color:var(--muted)}
+.lane{margin-top:18px}.lane h3{margin-bottom:10px}
+.flow{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));counter-reset:n}
+.node{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;position:relative;min-width:0}
+.node b{display:block;font-weight:500;margin:6px 0 2px}.node small{display:block;color:var(--muted);font-size:13px}.node code{font:12px ui-monospace,Menlo,monospace;color:var(--ink);background:var(--grey-soft);border-radius:4px;padding:1px 6px}
+.node.after::after{content:"";position:absolute;right:-12px;top:50%;width:12px;height:2px;background:var(--line)}
+@media (max-width:700px){.node.after::after{display:none}}
+.dev{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;font-size:13px;color:var(--muted)}
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:720px}
+th{font:500 13px var(--font);text-align:left;color:var(--muted);padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--line)}
+td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}tr:last-child td{border-bottom:0}
+td b{font-weight:500}td small{display:block;color:var(--muted)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0}
+.card p{color:var(--muted);font-size:14px;margin-top:6px}.card ul{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:14px}.card li{margin-bottom:4px}
+.clip{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.clip .card b{font-weight:500}.clip .card .n{display:block;font:700 26px/1.1 var(--font);color:var(--emerald);margin:6px 0 2px}
+.ans{display:flex;flex-direction:column;gap:14px}.ans .card h3{margin-bottom:6px}
+.note{background:var(--gold-soft);color:var(--gold-ink);border-radius:12px;padding:12px 16px;font-size:14px}
+ul.ck{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}ul.ck li{display:flex;gap:10px;align-items:flex-start}ul.ck i{flex:none;width:16px;height:16px;border-radius:4px;box-shadow:inset 0 0 0 2px var(--line);margin-top:4px}ul.ck i.on{background:var(--emerald);box-shadow:none}
+@media (prefers-reduced-motion:no-preference){.node,.card{transition:border-color .15s}.node:hover,.card:hover{border-color:var(--emerald)}}
+</style>
+<div class="wrap">
+
+<header>
+  <h1>Minutes: the full tech stack and pipeline</h1>
+  <p class="lead">Every tool, model and step the app will use, what we have already tested on your Mac, and which model choices are still open. Example results come from your three voice-memo clips.</p>
+  <div class="legend"><span class="tag t-ok">Tested on your clips</span><span class="tag t-cand">Candidate, needs a benchmark</span><span class="tag t-plan">Chosen, not yet tested</span><span class="tag t-no">Later phase</span></div>
+</header>
+
+<section>
+  <h2>The pipeline from a meeting to a transcript</h2>
+  <p class="sub">The first lane runs during the call and stays light. The second lane runs after it ends, when the Mac can spend memory on the big models.</p>
+  <div class="lane"><h3>During the meeting</h3>
+    <div class="flow">
+      <div class="node after"><span class="tag t-plan">Chosen</span><b>Detect the meeting</b><small>Mic in use, meeting app running, window title</small></div>
+      <div class="node after"><span class="tag t-plan">Chosen</span><b>Ask once</b><small>Popover: Transcribe or Skip, remembered per app</small></div>
+      <div class="node"><span class="tag t-plan">Chosen</span><b>Capture two tracks</b><small>System audio (everyone else) and your microphone, kept separate</small></div>
+    </div></div>
+  <div class="lane"><h3>After the meeting</h3>
+    <div class="flow">
+      <div class="node after"><span class="tag t-ok">Tested</span><b>Prepare audio</b><small><code>ffmpeg</code> to 16 kHz mono</small></div>
+      <div class="node after"><span class="tag t-ok">Tested</span><b>Remove silence</b><small><code>Silero VAD</code>, 0.9 MB. Required: without it models failed or looped</small></div>
+      <div class="node after"><span class="tag t-ok">Tested</span><b>Detect language</b><small>Auto-detect, per segment. Never force one language</small></div>
+      <div class="node"><span class="tag t-ok">Tested</span><b>Speech to text</b><small><code>whisper.cpp</code> with large-v3 and large-v3-turbo</small></div>
+      <div class="node after"><span class="tag t-plan">Chosen</span><b>Translate to English</b><small>Local language model, a second step after transcription</small></div>
+      <div class="node after"><span class="tag t-cand">Candidate</span><b>Label speakers</b><small>Two tracks give you vs. others. <code>sherpa-onnx</code> for several remote voices</small></div>
+      <div class="node after"><span class="tag t-plan">Chosen</span><b>Understand</b><small>Summary, your mentions, your action items as structured JSON</small></div>
+      <div class="node"><span class="tag t-plan">Chosen</span><b>Save and show</b><small>Markdown and JSON files, SQLite search, the Minutes window</small></div>
+    </div></div>
+  <div class="dev"><span>Two Whisper models run in the plan: turbo for the original-language text, large-v3 for the English version.</span></div>
+</section>
+
+<section>
+  <h2>The stack, layer by layer</h2>
+  <p class="sub">Everything is free and open source for local use.</p>
+  <div class="tblwrap"><table>
+    <tr><th>Layer</th><th>Choice</th><th>Why</th><th>Status</th></tr>
+    <tr><td><b>App shell</b></td><td>Tauri 2, Rust core, React and TypeScript</td><td>About 10 MB installer. Rust suits audio capture and running models as background helpers.</td><td><span class="tag t-plan">Chosen</span></td></tr>
+    <tr><td><b>Audio capture</b></td><td>ScreenCaptureKit and CoreAudio on macOS</td><td>Records what the speakers play plus your mic. Works with every meeting app and browser. No bot joins.</td><td><span class="tag t-plan">Not yet tested</span></td></tr>
+    <tr><td><b>Meeting detection</b></td><td>Mic-in-use, process list, window titles</td><td>Mic-in-use is the one signal that works for every app.</td><td><span class="tag t-plan">Chosen</span></td></tr>
+    <tr><td><b>Audio prep</b></td><td>ffmpeg</td><td>Converts any recording to 16 kHz mono wav for the models.</td><td><span class="tag t-ok">Tested</span></td></tr>
+    <tr><td><b>Silence removal</b></td><td>Silero VAD v5</td><td>Tiny and fast. Fixed large-v3's "music" failure and turbo's word loop.</td><td><span class="tag t-ok">Tested</span></td></tr>
+    <tr><td><b>Speech to text</b></td><td>whisper.cpp with Whisper large-v3 and large-v3-turbo</td><td>Free, offline, uses the Mac's GPU. Best-known open model for Urdu. 3 to 20 s for 42 to 76 s of audio on your M3 Pro.</td><td><span class="tag t-ok">Tested</span></td></tr>
+    <tr><td><b>Translation, summary, tasks</b></td><td>A local language model through Ollama or llama.cpp</td><td>Needs good Urdu understanding. Qwen is the plan, but it is not proven for Urdu. See the candidates below.</td><td><span class="tag t-cand">Needs benchmark</span></td></tr>
+    <tr><td><b>Speaker labels</b></td><td>The two tracks, then sherpa-onnx for extra voices</td><td>No Python needed, runs on the CPU.</td><td><span class="tag t-cand">Not tested</span></td></tr>
+    <tr><td><b>Storage</b></td><td>Markdown and JSON files, SQLite with full-text search</td><td>Readable files, no lock-in, index can be rebuilt.</td><td><span class="tag t-plan">Chosen</span></td></tr>
+    <tr><td><b>Delivery</b></td><td>Small installer, models download on first launch, checksums verified</td><td>Installer stays tiny. The profile picker pre-selects the best fit for the Mac.</td><td><span class="tag t-plan">Chosen</span></td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>What your three clips showed</h2>
+  <p class="sub">Results are judged from the transcript text. They are not yet checked against a corrected reference.</p>
+  <div class="clip">
+    <div class="card"><span class="tag t-ok">Clip 1</span><b> mixed, 42 s</b><span class="n">turbo</span><p>Gave the longest Urdu transcript. large-v3 with silence removed gave the best English.</p></div>
+    <div class="card"><span class="tag t-ok">Clip 2</span><b> English, 76 s</b><span class="n">auto</span><p>Auto-detect worked. Forcing Urdu on English speech produced garbage. Turbo looped without silence removal.</p></div>
+    <div class="card"><span class="tag t-ok">Clip 3</span><b> Urdu and English, 60 s</b><span class="n">large-v3</span><p>Names and places mostly right. Company names and acronyms were the weak spot.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Model options to benchmark</h2>
+  <div class="note" style="margin:10px 0 16px">These lists come from my general knowledge and may be out of date. Check each model's language list and license before relying on it, and score each one on your own clips.</div>
+  <div class="grid">
+    <div class="card"><h3>Speech to text</h3><ul>
+      <li><b>Whisper large-v3 and turbo</b> <span class="tag t-ok">Tested</span> Current choice.</li>
+      <li><b>Fine-tuned Urdu Whisper</b> <span class="tag t-cand">Candidate</span> Community versions on Hugging Face may beat the stock model on Urdu.</li>
+      <li><b>Meta SeamlessM4T v2</b> <span class="tag t-cand">Candidate</span> Speech translation including Urdu. Its license may be non-commercial.</li>
+      <li><b>Meta MMS</b> <span class="tag t-cand">Candidate</span> Over a thousand languages, usually lower quality.</li>
+      <li><b>NVIDIA Parakeet and Canary</b> Strong on English, but limited language lists.</li>
+      <li><b>Cloud options</b> <span class="tag t-no">Later</span> Google, Azure, ElevenLabs, Deepgram. Paid, and audio leaves the Mac.</li></ul></div>
+    <div class="card"><h3>Faster ways to run Whisper</h3><ul>
+      <li><b>whisper.cpp</b> <span class="tag t-ok">Tested</span> Simple single binary.</li>
+      <li><b>MLX-Whisper</b> <span class="tag t-cand">Candidate</span> Built for Apple Silicon.</li>
+      <li><b>WhisperKit</b> <span class="tag t-cand">Candidate</span> Apple Core ML, good for a native app.</li>
+      <li><b>faster-whisper</b> <span class="tag t-no">Later</span> Useful for the future Windows version.</li></ul></div>
+    <div class="card"><h3>Translation, summary and tasks</h3><ul>
+      <li><b>Qwen2.5 7B</b> <span class="tag t-plan">Chosen</span> Current plan. Urdu strength is unproven.</li>
+      <li><b>Qwen3</b> <span class="tag t-cand">Candidate</span> Newer family with a longer language list, so worth testing first.</li>
+      <li><b>Gemma 3</b> <span class="tag t-cand">Candidate</span> Broad language coverage in several sizes.</li>
+      <li><b>Llama 3.x</b> <span class="tag t-no">Weaker bet</span> Urdu is not among its main supported languages.</li>
+      <li><b>NLLB-200 or MADLAD-400</b> <span class="tag t-cand">Candidate</span> Dedicated translators that include Urdu. NLLB's license may block commercial use.</li></ul></div>
+  </div>
+</section>
+
+<section>
+  <h2>Your three questions</h2>
+  <div class="ans">
+    <div class="card"><h3>Will freshly downloaded models work on other people's Macs?</h3>
+      <p>The model file is identical, so the weights behave the same. What changes is speed and memory. An M1 with 8 GB will be slower than your M3 Pro with 18 GB, and an Intel Mac slower still. To keep results the same:</p>
+      <ul><li>Pin the exact model file and verify its checksum after every download.</li><li>Ship one fixed build of whisper.cpp inside the app, with the same silence-removal settings.</li><li>Let the profile picker choose a smaller model on weaker Macs.</li><li>Test on a low-end Mac (8 GB Apple Silicon) and an Intel Mac before sharing.</li></ul></div>
+    <div class="card"><h3>Is Qwen really a good option?</h3>
+      <p>It is a reasonable candidate, not a proven one. Qwen is strong at following instructions and writing structured JSON, which suits action items. The risk is Urdu: it may understand mixed Urdu-English poorly. Test Qwen3 and Gemma 3 on your clips for translation and task extraction, and consider a dedicated translation model for the translation step only.</p></div>
+    <div class="card"><h3>Is Whisper a good open-source option, and are there others?</h3>
+      <p>Yes, it is the best general starting point, and your tests support that. Its weaknesses are Urdu accuracy, hallucination without silence removal, and code-switching. The alternatives above are worth a quick benchmark, with fine-tuned Urdu Whisper and Seamless the most promising for Urdu. Keep a cloud option as a backup for weak machines.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Benchmark checklist</h2>
+  <ul class="ck">
+    <li><i class="on"></i><span>Whisper turbo and large-v3 with silence removal on three clips</span></li>
+    <li><i class="on"></i><span>Language setting: auto-detect beats forcing a language</span></li>
+    <li><i></i><span>Add your corrected text for each clip, then compute word error rates</span></li>
+    <li><i></i><span>Test a vocabulary prompt with your names and company names</span></li>
+    <li><i></i><span>Record a long mixed meeting with two voices</span></li>
+    <li><i></i><span>Compare Qwen2.5, Qwen3 and Gemma 3 on translation and action items</span></li>
+    <li><i></i><span>Try a fine-tuned Urdu Whisper checkpoint and Seamless</span></li>
+    <li><i></i><span>Check system audio capture from a real Zoom or Teams call</span></li>
+    <li><i></i><span>Time every model on an 8 GB Mac and an Intel Mac</span></li>
+  </ul>
+</section>
+
+</div>

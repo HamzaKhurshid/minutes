@@ -1,0 +1,25 @@
+.DS_Store
+*.log
+
+# Large downloads (fetched by download-models.sh and prepare-sidecars.sh, or by the app itself)
+/models/
+/minutes-app/vendor/
+
+# Build output
+node_modules/
+dist/
+/minutes-app/dist-installer/
+/minutes-app/helpers/.build/
+/minutes-app/app/src-tauri/target/
+/minutes-app/app/src-tauri/gen/schemas/
+/minutes-app/app/src-tauri/binaries/
+/minutes-app/app/src-tauri/resources/sherpa/
+/minutes-app-backup-*.tar.gz
+
+# Private: real voice recordings and their transcripts
+/test-audio/
+/results/
+
+# Local tool state
+/.impeccable/hook.cache.json
+.claude/settings.local.json

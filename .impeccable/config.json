@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          "design/screens/*.html"
+        ],
+        "createdAt": "2026-11-20T19:53:40.453Z",
+        "reason": "agent: painted chevron band is the chosen Painted Panel direction's signature, shown only while recording; user picked this direction"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design/screens/*.html"
+        ],
+        "createdAt": "2026-11-20T19:53:40.469Z",
+        "reason": "agent: false positive on the window frame and title bar, whose children are intentionally flush to the frame"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "tech-stack.html"
+        ],
+        "createdAt": "2026-11-22T13:11:09.881Z",
+        "reason": "agent: false positive on the table scroll wrapper; every cell has 10 to 14px of its own padding, the wrapper only supplies the border and horizontal scroll"
+      }
+    ]
+  }
+}
