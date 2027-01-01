@@ -11,6 +11,14 @@ Minutes turns your meetings into written transcripts on your Mac. It notices whe
 
 It does not write summaries or action items.
 
+## See it in action
+
+<p align="center"><a href="docs/demo.mp4"><img src="docs/demo.gif" width="100%" alt="Demo: Minutes is installed from Terminal, notices a Zoom call, shows a small timer while recording, and opens the finished transcript"></a></p>
+
+[Watch the 40-second demo with sound](docs/demo.mp4). The meetings and names in it are made up.
+
+## How it works
+
 <p align="center"><img src="docs/pipeline.svg" width="100%" alt="Animation: your microphone and the meeting audio pass through Silero VAD, Whisper, and pyannote with CAM++, and come out as a transcript"></p>
 
 The models and frameworks behind this are listed under [AI models and tech stack](#ai-models-and-tech-stack).
