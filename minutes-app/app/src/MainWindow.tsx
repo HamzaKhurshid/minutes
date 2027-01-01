@@ -406,7 +406,7 @@ function SettingsPane({ state, refresh }: { state: AppState; refresh: () => void
         <div className="srow" style={{ display: "block" }}>
           <VoiceSample status={state.voice} onSaved={refresh} />
         </div>
-        <div className="srow"><div><b>Echo cancellation</b><small>Removes the other speakers' voices that come out of your Mac's speakers before they reach your microphone. Turn it off only if your meeting app's audio sounds wrong while Minutes is recording.</small></div>{sw(s.echoCancellation, (v) => save({ echoCancellation: v }), "Echo cancellation")}</div>
+        <div className="srow"><div><b>Echo removal</b><small>After a call, removes the other speakers' voices that came out of your Mac's speakers from your microphone recording. It never changes the sound you hear during a call.</small></div>{sw(s.echoCancellation, (v) => save({ echoCancellation: v }), "Echo removal")}</div>
         <h2>People</h2>
         <PeopleList />
         <h2>Models</h2>

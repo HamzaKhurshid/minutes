@@ -1,3 +1,4 @@
+mod echo;
 mod lines;
 mod models;
 mod people;

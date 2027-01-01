@@ -57,7 +57,6 @@ pub struct Helper {
 fn spawn_helper(app: &AppHandle) -> Result<Helper, String> {
     let mut cmd = Command::new(util::resolve_bin("minutes-capture"));
     cmd.arg("--standby");
-    if !settings::load(app).echo_cancellation { cmd.arg("--no-echo-cancel"); }
     let mut child = cmd
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

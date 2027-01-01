@@ -15,7 +15,7 @@ pub struct Settings {
     pub detect_paused: bool,
     pub launch_at_login: bool,
     pub hide_from_screen_share: bool,
-    /// Remove the meeting sound coming out of the speakers from the microphone recording.
+    /// After a call, remove the meeting sound that came out of the speakers from the microphone recording.
     pub echo_cancellation: bool,
 }
 

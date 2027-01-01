@@ -236,7 +236,7 @@ Each profile uses one Whisper model plus the three small models.
 | <img src="docs/logos/react.svg" width="40" height="40" alt="React"> | [React 19](https://react.dev) | User interface |
 | <img src="docs/logos/typescript.svg" width="40" height="40" alt="TypeScript"> | [TypeScript 6](https://www.typescriptlang.org) | Language of the interface |
 | <img src="docs/logos/swift.svg" width="40" height="40" alt="Swift"> | [Swift](https://www.swift.org) | Helpers that record sound and detect calls |
-| <img src="docs/logos/apple.svg" width="40" height="40" alt="Apple"> | [ScreenCaptureKit](https://developer.apple.com/documentation/screencapturekit), [AVFoundation](https://developer.apple.com/documentation/avfoundation), [Core Audio](https://developer.apple.com/documentation/coreaudio) | Meeting audio, microphone with echo cancellation, and call detection |
+| <img src="docs/logos/apple.svg" width="40" height="40" alt="Apple"> | [ScreenCaptureKit](https://developer.apple.com/documentation/screencapturekit), [AVFoundation](https://developer.apple.com/documentation/avfoundation), [Core Audio](https://developer.apple.com/documentation/coreaudio) | Meeting audio, microphone, and call detection |
 | <img src="docs/logos/c.svg" width="40" height="40" alt="C"> | C | Small voice fingerprint program built on sherpa-onnx |
 | <img src="docs/logos/vite.svg" width="40" height="40" alt="Vite"> | [Vite 8](https://vite.dev) | Builds the interface |
 | <img src="docs/logos/nodedotjs.svg" width="40" height="40" alt="Node.js"> | [Node.js](https://nodejs.org) | Runs the build tools, not part of the app |
@@ -250,6 +250,7 @@ Each profile uses one Whisper model plus the three small models.
 | **Language detection** | Whisper works out which language each track is in. |
 | **Speech translation** | For other languages, Whisper large-v3 and small write English directly from the sound, and a second pass writes the original words. The turbo model was not trained to translate, so its English is less reliable for those meetings. |
 | **Voice activity detection (VAD)** | Silero passes only speech to Whisper, which can otherwise invent text during silence. |
+| **Acoustic echo cancellation (AEC)** | After the call, an adaptive filter removes the other speakers' voices that reached your microphone through the Mac's speakers. It runs on the recording, so the sound you hear during a call is not touched. |
 | **Speaker diarization** | pyannote, CAM++ and clustering work out who spoke when. |
 | **Speaker embedding** | The voice fingerprint: a list of numbers that describes how a voice sounds. |
 | **Cosine similarity** | How two fingerprints are compared, to recognise you and the people you have named. |

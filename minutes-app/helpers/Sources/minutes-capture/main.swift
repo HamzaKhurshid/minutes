@@ -50,7 +50,7 @@ if CommandLine.arguments.contains("--request-screen") {
 }
 
 var outDir = ""
-var noSystem = false, noMic = false, maxSeconds: Double = 0, echoCancel = true
+var noSystem = false, noMic = false, maxSeconds: Double = 0
 let standby = CommandLine.arguments.contains("--standby")
 var args = Array(CommandLine.arguments.dropFirst())
 while !args.isEmpty {
@@ -59,7 +59,6 @@ while !args.isEmpty {
     case "--out-dir": outDir = args.removeFirst()
     case "--no-system": noSystem = true
     case "--no-mic": noMic = true
-    case "--no-echo-cancel": echoCancel = false
     case "--seconds": maxSeconds = Double(args.removeFirst()) ?? 0
     default: break
     }
@@ -114,7 +113,7 @@ final class Track {
         lock.lock(); defer { lock.unlock() }
         guard recording, let file = file else { return }   // nothing is kept before "go"
         var buf = buf
-        // With echo cancellation on, some Macs hand over several microphone channels. Keep the first one.
+        // Some microphones hand over several channels. Keep the first one.
         if buf.format.channelCount > 1, buf.format.commonFormat == .pcmFormatFloat32, !buf.format.isInterleaved,
            let src = buf.floatChannelData,
            let monoFmt = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: buf.format.sampleRate, channels: 1, interleaved: false),
@@ -216,6 +215,9 @@ func finish() {
 }
 
 // Prepares the microphone without starting it, so "go" is quick.
+// The microphone is recorded as it is. Do not turn on macOS's voice processing (setVoiceProcessingEnabled) here:
+// while it runs, macOS turns down the sound of every other app, and it has no setting to stop that.
+// The app removes the echo of the meeting after the call instead (echo.rs).
 func prepareMic() {
     if noMic || micPrepared { return }
     switch AVCaptureDevice.authorizationStatus(for: .audio) {
@@ -223,32 +225,10 @@ func prepareMic() {
     default: break
     }
     let input = engine.inputNode
-    enableEchoCancellation(input)
     let fmt = input.outputFormat(forBus: 0)
     input.installTap(onBus: 0, bufferSize: 4096, format: fmt) { buf, _ in mic.write(buf) }
     engine.prepare()
     micPrepared = true
-}
-
-// Turns on macOS's voice processing (the echo cancellation FaceTime uses), so sound coming out of the
-// Mac's speakers is removed from the microphone and only the person at the Mac is recorded.
-// If macOS refuses, recording carries on without it and the app falls back to voice matching.
-func enableEchoCancellation(_ input: AVAudioInputNode) {
-    if !echoCancel || input.isVoiceProcessingEnabled { return }
-    do {
-        try input.setVoiceProcessingEnabled(true)
-        if #available(macOS 14.0, *) {
-            // Do not turn down the meeting or other apps while recording.
-            input.voiceProcessingOtherAudioDuckingConfiguration =
-                AVAudioVoiceProcessingOtherAudioDuckingConfiguration(enableAdvancedDucking: false, duckingLevel: .min)
-        }
-        // Note: do not touch engine.mainMixerNode here. Connecting the output side makes the engine fail
-        // to start (error -10875) while voice processing is on.
-        emit(["event": "echo", "enabled": true])
-    } catch {
-        emit(["event": "warning", "message": "echo cancellation unavailable: \(error.localizedDescription)"])
-        emit(["event": "echo", "enabled": false])
-    }
 }
 
 func startMicNow() {
@@ -331,7 +311,6 @@ func restartMic() {
     engine.stop()
     engine = AVAudioEngine()
     let input = engine.inputNode
-    enableEchoCancellation(input)
     let fmt = input.outputFormat(forBus: 0)
     guard fmt.sampleRate > 0, fmt.channelCount > 0 else { return }   // no microphone right now
     input.installTap(onBus: 0, bufferSize: 4096, format: fmt) { buf, _ in mic.write(buf) }

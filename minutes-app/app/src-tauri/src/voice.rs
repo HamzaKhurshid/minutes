@@ -5,7 +5,7 @@
 //! lines in your voice stay yours, lines that are just the other speakers leaking from your Mac's
 //! speakers into the microphone are dropped (the meeting-audio track already has them), and lines from
 //! someone else in the room are handed to the other speakers.
-use crate::{models, recorder, settings, util};
+use crate::{models, recorder, util};
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
@@ -200,7 +200,6 @@ pub fn judge_mic(app: &AppHandle, mic: &TrackLines, sys: Option<&TrackLines>) ->
 /// events with the seconds recorded so far.
 pub fn record_sample(app: &AppHandle) -> Result<(), String> {
     if recorder::is_recording(app) { return Err("Stop the current recording first.".into()); }
-    let s = settings::load(app);
     let dir = util::app_dir(app).join("voice-sample");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -212,7 +211,6 @@ pub fn record_sample(app: &AppHandle) -> Result<(), String> {
 
     let mut cmd = Command::new(util::resolve_bin("minutes-capture"));
     cmd.arg("--out-dir").arg(&dir).args(["--no-system", "--seconds", &SAMPLE_SECONDS.to_string()]);
-    if !s.echo_cancellation { cmd.arg("--no-echo-cancel"); }
     // stdin stays open while it records: the recorder stops when stdin closes.
     let mut child = cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn()
         .map_err(|e| { cleanup(); format!("Could not start the recorder: {e}") })?;

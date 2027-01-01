@@ -1,5 +1,5 @@
 use crate::lines::{self, Line};
-use crate::{models, settings, util, voice};
+use crate::{echo, models, settings, util, voice};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -28,8 +28,8 @@ fn levels(samples: &[i16]) -> Vec<f32> {
     samples.chunks(1600).map(|w| (w.iter().map(|&x| (x as f32 / 32768.0).powi(2)).sum::<f32>() / w.len() as f32).sqrt()).collect()
 }
 
-/// The loudness of the parts that stand out from the background. macOS's echo cancellation can make a
-/// microphone very quiet, so what counts as speech depends on how quiet the background is.
+/// The loudness of the parts that stand out from the background. Some microphones record very quietly, so
+/// what counts as speech depends on how quiet the background is.
 fn loud_parts(samples: &[i16]) -> Vec<f32> {
     let l = levels(samples);
     if l.is_empty() { return l; }
@@ -365,6 +365,13 @@ pub fn write_wav(path: &Path, samples: &[i16]) -> std::io::Result<()> {
     f.write_all(&buf)
 }
 
+/// Puts new sound in place of a recording. Written next to it first, so the recording is never half written.
+fn replace_wav(path: &Path, samples: &[i16]) -> std::io::Result<()> {
+    let tmp = path.with_extension("new");
+    write_wav(&tmp, samples)?;
+    std::fs::rename(&tmp, path)
+}
+
 /// Mixes the tracks into one file (aligned by their real start times) and compresses it to AAC for playback.
 /// Returns the file name inside `audio/`.
 fn build_playback_audio(audio: &Path, tracks: &[(String, f64)]) -> Option<String> {
@@ -403,6 +410,24 @@ fn process_inner(app: &AppHandle, dir: &Path, id: &str) -> Result<(), String> {
     for (n, _, p) in &existing {
         if crate::rescue::repair_wav(p).unwrap_or(false) { util::log(app, &format!("{n}: repaired a recording that was cut off")); }
     }
+    let starts: Vec<(String, f64)> = existing.iter().map(|(n, _, _)| (n.to_string(), timing[*n].as_f64().unwrap_or(0.0))).collect();
+    let base = starts.iter().map(|t| t.1).filter(|t| *t > 0.0).fold(f64::MAX, f64::min);
+    let offset_of = |name: &str| -> f64 {
+        let t = timing[name].as_f64().unwrap_or(0.0);
+        if t > 0.0 && base < f64::MAX { (t - base).max(0.0) } else { 0.0 }
+    };
+    let wav_of = |name: &str| existing.iter().find(|x| x.0 == name).map(|x| &x.2);
+    if let (true, Some(mic), Some(sys)) = (s.echo_cancellation, wav_of("mic"), wav_of("system")) {
+        progress(app, id, "Removing the echo", 3);
+        let mut samples = wav_samples(mic);
+        match echo::remove(&mut samples, &wav_samples(sys), ((offset_of("system") - offset_of("mic")) * 16000.0) as i64) {
+            Some(r) => {
+                util::log(app, &format!("mic: removed the echo of the meeting: {:.0} dB quieter, {} ms late, {} stretches", r.removed_db, r.delay_ms, r.pieces));
+                if let Err(e) = replace_wav(mic, &samples) { util::log(app, &format!("mic: could not save the cleaned recording: {e}")); }
+            }
+            None => util::log(app, "mic: no echo of the meeting"),
+        }
+    }
     let present: Vec<&(&str, &str, PathBuf)> = existing.iter().filter(|(_, _, p)| wav_has_sound(p)).collect();
     if present.is_empty() {
         return Err("No speech was captured in this recording.".into());
@@ -411,18 +436,10 @@ fn process_inner(app: &AppHandle, dir: &Path, id: &str) -> Result<(), String> {
         let mut samples = wav_samples(p);
         if let Some(gain) = boost_quiet(&mut samples) {
             util::log(app, &format!("{n}: very quiet, made {gain:.0} times louder"));
-            // Written next to it first, so the recording is never half written.
-            let tmp = p.with_extension("louder");
-            if write_wav(&tmp, &samples).is_ok() { let _ = std::fs::rename(&tmp, p); }
+            if let Err(e) = replace_wav(p, &samples) { util::log(app, &format!("{n}: could not save the louder recording: {e}")); }
         }
     }
     update_meta(dir, json!({"status": "processing"}));
-    let starts: Vec<(String, f64)> = existing.iter().map(|(n, _, _)| (n.to_string(), timing[*n].as_f64().unwrap_or(0.0))).collect();
-    let base = starts.iter().map(|t| t.1).filter(|t| *t > 0.0).fold(f64::MAX, f64::min);
-    let offset_of = |name: &str| -> f64 {
-        let t = timing[name].as_f64().unwrap_or(0.0);
-        if t > 0.0 && base < f64::MAX { (t - base).max(0.0) } else { 0.0 }
-    };
     let me_label = settings::display_name(&s);
     let steps = (present.len() * 4 + 1) as u32;
     let mut step = 0u32;
